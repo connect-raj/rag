@@ -56,7 +56,7 @@ export const embedding = async (chunks) => {
   try {
     vectorstore = await MemoryVectorStore.fromDocuments(processedChunks, embedder);
     
-    retriever = vectorstore.asRetriever({ k: 5 });
+    retriever = vectorstore.asRetriever({ k: 10 });
     
     return vectorstore;
   } catch (error) {

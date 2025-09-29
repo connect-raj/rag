@@ -13,7 +13,8 @@
     "langchain": "^0.3.34",
     "mammoth": "^1.11.0",
     "multer": "^2.0.2",
-    "pdf-parse": "^1.1.1"
+    "pdf-parse": "^1.1.1",
+    "sanitize-filename": "^1.6.3"
   },
   "name": "rag",
   "version": "1.0.0",
