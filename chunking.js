@@ -1,4 +1,7 @@
-import { RecursiveCharacterTextSplitter, TokenTextSplitter } from "@langchain/textsplitters";
+import {
+  RecursiveCharacterTextSplitter,
+  TokenTextSplitter,
+} from "@langchain/textsplitters";
 import cosineSimilarity from "cosine-similarity";
 
 class SemanticChunker {
@@ -7,18 +10,23 @@ class SemanticChunker {
       chunkSize: options.chunkSize || 1000,
       chunkOverlap: options.chunkOverlap || 200,
       separators: [
-        "\n## ", "\n# ",
-        "\n\n", "\n\r\n\r",
-        ". ", "! ", "? ",
-        " ", ""
+        "\n## ",
+        "\n# ",
+        "\n\n",
+        "\n\r\n\r",
+        ". ",
+        "! ",
+        "? ",
+        " ",
+        "",
       ],
-      keepSeparator: true
+      keepSeparator: true,
     });
 
     this.tokenSplitter = new TokenTextSplitter({
       encodingName: "cl100k_base",
       chunkSize: options.tokenLimit || 500,
-      chunkOverlap: Math.floor((options.tokenLimit || 500) * 0.1)
+      chunkOverlap: Math.floor((options.tokenLimit || 500) * 0.1),
     });
   }
 
@@ -27,10 +35,14 @@ class SemanticChunker {
       const processedChunks = [];
 
       for (const doc of docs.flat()) {
-        const semanticChunks = await this.semanticSplitter.splitDocuments([doc]);
+        const semanticChunks = await this.semanticSplitter.splitDocuments([
+          doc,
+        ]);
 
         for (const chunk of semanticChunks) {
-          const tokenSafeChunks = await this.tokenSplitter.splitDocuments([chunk]);
+          const tokenSafeChunks = await this.tokenSplitter.splitDocuments([
+            chunk,
+          ]);
           processedChunks.push(...tokenSafeChunks);
         }
 
@@ -39,10 +51,11 @@ class SemanticChunker {
             ...chunk.metadata,
             chunkIndex: index,
             totalChunks: processedChunks.length,
-            prevChunkSummary: index > 0
-              ? this.getSummary(processedChunks[index - 1].pageContent)
-              : null,
-            semanticContext: this.extractKeyPhrases(chunk.pageContent)
+            prevChunkSummary:
+              index > 0
+                ? this.getSummary(processedChunks[index - 1].pageContent)
+                : null,
+            semanticContext: this.extractKeyPhrases(chunk.pageContent),
           };
         });
       }
@@ -54,9 +67,11 @@ class SemanticChunker {
   }
 
   getSummary(text) {
-    const sentences = text.split(/[.!?]+/).filter(s => s.trim());
+    const sentences = text.split(/[.!?]+/).filter((s) => s.trim());
     if (sentences.length <= 2) return text.trim();
-    return `${sentences[0].trim()}... ${sentences[sentences.length - 1].trim()}`;
+    return `${sentences[0].trim()}... ${sentences[
+      sentences.length - 1
+    ].trim()}`;
   }
 
   extractKeyPhrases(text) {
@@ -79,10 +94,12 @@ class SemanticChunker {
 
   calculateChunkQuality(chunks) {
     const metrics = {
-      avgChunkLength: chunks.reduce((sum, chunk) => sum + chunk.pageContent.length, 0) / chunks.length,
+      avgChunkLength:
+        chunks.reduce((sum, chunk) => sum + chunk.pageContent.length, 0) /
+        chunks.length,
       semanticCohesion: 0,
       contextRetention: 0,
-      chunkCount: chunks.length
+      chunkCount: chunks.length,
     };
 
     let totalCohesion = 0;
@@ -110,7 +127,7 @@ class SemanticChunker {
     let score = 0;
     const phrases1 = new Set(chunk1.metadata.semanticContext);
     const phrases2 = new Set(chunk2.metadata.semanticContext);
-    const common = [...phrases1].filter(p => phrases2.has(p));
+    const common = [...phrases1].filter((p) => phrases2.has(p));
     score += common.length * 0.2;
     if (chunk1.pageContent.trim().match(/[.!?]$/)) score += 0.3;
     if (chunk1.metadata.section === chunk2.metadata.section) score += 0.3;
@@ -127,14 +144,14 @@ export const chunker = async (docs, options = {}) => {
     chunks,
     metrics,
     analysis: {
-      topContextualPhrases: Array.from(new Set(
-        chunks.flatMap(chunk => chunk.metadata.semanticContext)
-      )).slice(0, 10),
+      topContextualPhrases: Array.from(
+        new Set(chunks.flatMap((chunk) => chunk.metadata.semanticContext))
+      ).slice(0, 10),
       sectionBreakdown: chunks.reduce((acc, chunk) => {
-        const section = chunk.metadata.section || 'default';
+        const section = chunk.metadata.section || "default";
         acc[section] = (acc[section] || 0) + 1;
         return acc;
-      }, {})
-    }
+      }, {}),
+    },
   };
 };
